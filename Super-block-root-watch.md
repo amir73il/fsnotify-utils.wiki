@@ -1,3 +1,4 @@
+## Motivation
 Super block root watch is designed to solve the scalability issues
 with inotify recursive watches.
 
@@ -18,4 +19,19 @@ to provide the functionality required to replace inotify.
 The fanotify super block watch patch set is meant to fill this gap
 in functionality and add the functionality of a root watch.
 
-The patches are available [here](https://github.com/amir73il/linux/commits/fanotify_sb).
+## Source code
+The patches fanotify super block watch patches are available [here](https://github.com/amir73il/linux/commits/fanotify_sb).
+
+The patches are arranged in 4 logical groups, which are denoted by 4 branch heads:
+
+### [fsnotify_dentry](https://github.com/amir73il/linux/commits/fsnotify_dentry)
+http://marc.info/?l=linux-fsdevel&m=148198446127338&w=2
+
+### [fsnotify_sb](https://github.com/amir73il/linux/commits/fsnotify_sb)
+http://marc.info/?l=linux-fsdevel&m=148224725519139&w=2
+
+### [fanotify_dentry](https://github.com/amir73il/linux/commits/fanotify_dentry)
+http://marc.info/?l=linux-fsdevel&m=147612772031987&w=2
+
+### [fanotify_sb](https://github.com/amir73il/linux/commits/fanotify_sb)
+
