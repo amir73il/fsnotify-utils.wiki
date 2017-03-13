@@ -9,4 +9,8 @@
 * Add more test cases to LTP
 * A dedicated testsuite to verify correctness of all corner cases (???)
 * Stress testing to catch rare race conditions
+** File gets unlinked while another process generates event on the file
+** Mark gets removed while another process generates event for the mark
+** Group gets removed thus removing all associated marks while inodes with
+those marks get unlinked from another process
 * Benchmarking testsuite to track VFS performance regressions
