@@ -1,0 +1,12 @@
+## Bugs
+* Avoid SRCU stalls with fanotify permission events ([series](https://marc.info/?l=linux-fsdevel&m=148594595929041&w=2) by Jan Kara)
+
+## Features
+* Support _filename event_ (e.g. create,delete,rename) with fanotify
+* Support [[super block root watch]] with fanotify
+
+## Testing
+* Add more test cases to LTP
+* A dedicated testsuite to verify correctness of all corner cases (???)
+* Stress testing to catch rare race conditions
+* Benchmarking testsuite to track VFS performance regressions
