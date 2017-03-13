@@ -5,7 +5,7 @@ Other operating systems have a scalable way of watching changes on
 a large file system. Windows has USN Journal, macOS has FSEvents
 and BSD has kevents.
 
-The only way in Linux to monitor file system _filename events_
+Currently, the only way in Linux to monitor file system _filename events_
 (e.g. create/delete/move) is the recursive inotify watch way and
 this method scales very poorly for large enough directory trees.
 Beyond the exploding probability of a need for full scan, pinning
