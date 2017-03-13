@@ -35,7 +35,7 @@ This series was posted on Dec 2016. It adds the super block root watch functiona
 http://marc.info/?l=linux-fsdevel&m=148224725519139&w=2
 
 ### [fanotify_dentry](https://github.com/amir73il/linux/commits/fanotify_dentry)
-This series was posted on Oct 2016. It adds the user API and functionality of reporting _filename events_ to the fanotify backend:
+This series was posted on Oct 2016. It adds the user API and functionality of reporting _filename events_ (e.g. create/delete/rename) to the fanotify backend:
 
 http://marc.info/?l=linux-fsdevel&m=147612772031987&w=2
 
