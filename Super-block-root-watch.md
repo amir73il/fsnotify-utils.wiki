@@ -15,5 +15,7 @@ The efforts to merge fanotify took several steps in the direction
 of solving the scalability issue, but they did not go all the way
 to provide the functionality required to replace inotify.
 
-The fanotify super block watch feature is currently being tested.
+The fanotify super block watch patch set is meant to fill this gap
+in functionality and add the functionality of a root watch.
+
 The patches are available [here](https://github.com/amir73il/linux/commits/fanotify_sb).
