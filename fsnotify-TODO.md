@@ -1,6 +1,3 @@
-## Bugs
-* Avoid SRCU stalls with fanotify permission events ([series](https://marc.info/?l=linux-fsdevel&m=148594595929041&w=2) by Jan Kara)
-
 ## Features
 * Support _filename events_ (e.g. create,delete,rename) with fanotify
 * Support [[super block root watch]] with fanotify
