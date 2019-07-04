@@ -1,5 +1,5 @@
 ## Features
-* Support _filename events_ (e.g. create,delete,rename) with fanotify
+* <strike>Support _filename events_ (e.g. create,delete,rename) with fanotify</strike>
 * Support [[super block root watch]] with fanotify
 * Support add [fanotify mark by unprivileged user](https://github.com/amir73il/linux/commits/fanotify_unpriv) on directory that user can read
     * User can't open parent by handle, but can compare handle in event to map of handles for watched directories (same role as inotify watch descriptor)
