@@ -26,7 +26,7 @@ The patches are arranged in 4 logical groups, which were denoted by 4 branch hea
 ### [fsnotify_sb]
 This series adds the super block root watch functionality to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v4.20-rc1 .
 
-### [fanotify_sb](https://github.com/amir73il/linux/commits/fanotify_sb)
+### [fanotify_sb]
 This series adds the user API and functionality for reporting all events on a super block via the fanotify backend. It was merged to kernel v4.20-rc1.
 
 ### [fsnotify_dirent]
