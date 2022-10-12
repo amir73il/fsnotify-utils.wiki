@@ -35,7 +35,7 @@ A very basic HSM can be implemented with fanotify APIs available since Linux ker
 
 * Call ''fcntl(fd, F_SETLEASE, F_WRLCK)'' to acquire exclusive access to a file object before migrating its content away
 * Calls ''fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)'' to evict the local object content after migrating its content away
-* Subscribe to the ''FAN_OPEN_PERM'' fanotify permission event on a [[filesystem watch]] to be notified and approve of any filesystem object access
+* Subscribe to ''FAN_OPEN_PERM'' permission events on a [[filesystem watch]] to approve of any filesystem object access
 * Subscribe to ''FAN_MODIFY'' fanotify events on a [[filesystem watch]] to be notified after every file content modification
 * Subscribe to ''dirent modification'' events on a [[filesystem watch]] to be notified after every directory content modification
 
