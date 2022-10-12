@@ -5,7 +5,7 @@
     * <strike>Monitoring a file/directory by unprivileged user</strike> (v5.12)
     * <strike>Subscribe to joint MOVED_FROM/MOVED_TO event (FAN_RENAME)</strike> (v5.17)
     * <strike>Add fanotify support to [inotify-tools](https://github.com/inotify-tools/inotify-tools/pull/134)</strike>
-* Hierarchical Storage Manager (HSM)
+* API for [[Hierarchical Storage Manager]] (HSM)
     * <strike>Monitor entire filesystem with [[super block root watch]]</strike> (v4.20)
     * <strike>Evictable ignore marks</strike> (v5.19)
     * Persistent ignore marks (in xattr)
