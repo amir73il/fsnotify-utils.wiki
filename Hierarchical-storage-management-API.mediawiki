@@ -1,0 +1,17 @@
+== Introduction ==
+[https://en.wikipedia.org/wiki/Hierarchical_storage_management Hierarchical Storage Management] (a.k.a HSM)
+refers to storage systems where content may be seemingly migrated between storage tiers.
+
+When integrating HSM with a local filesystem, HSM and filesystem need an API to communicate at least the following events:
+* HSM is about to migrate away the content of a filesystem object
+* HSM has completed to migrate the content of a filesystem object (to here or away)
+* Filesystem object without content is about to be accessed
+* Filesystem object content was modified
+
+For example, when filesystem notifies HSM that an object without content is about to be accessed,
+HSM needs to migrate the content of the object back into the filesystem and notify the
+filesystem when the migration has completed or whether the migration has failed.
+If the migration has succeeded, the filesystem will grant access to the object content and
+if the migration has failed, the filesystem will deny access to missing object content.
+
+== Linux and DMAPI ==
