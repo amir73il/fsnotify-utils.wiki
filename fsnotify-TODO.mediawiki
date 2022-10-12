@@ -1,6 +1,6 @@
 == New fanotify features ==
 * Supersede inotify
-** <strike>Subscribe to directory entry modification events (FAN_CREATE,FAN_DELETE,FAN_MOVE)</strike> (v5.1)
+** <strike>Subscribe to ''dirent modification'' events (FAN_CREATE,FAN_DELETE,FAN_MOVE)</strike> (v5.1)
 ** <strike>Support reporting of file name in events</strike> (v5.9)
 ** <strike>Monitoring a file/directory by unprivileged user</strike> (v5.12)
 ** <strike>Subscribe to joint MOVED_FROM/MOVED_TO event (FAN_RENAME)</strike> (v5.17)
@@ -11,7 +11,7 @@
 ** Persistent ignore marks (in xattr)
 ** Subscribe to lookup permission events (FAN_LOOKUP_PERM)
 ** Subscribe to modification permission events (FAN_MODIFY_PERM)
-** Subscribe to directory entry modification permission events (FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM)
+** Subscribe to ''dirent modification'' permission events (FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM)
 
 == Testing ==
 * <strike>Add more test cases to LTP</strike>
