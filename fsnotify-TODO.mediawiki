@@ -13,7 +13,7 @@
 ** Subscribe to modification permission events (FAN_MODIFY_PERM)
 ** Subscribe to directory entry modification permission events (FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM)
 
-==esting ==
+== Testing ==
 * <strike>Add more test cases to LTP</strike>
 * Stress testing to catch rare race conditions
 ** File gets unlinked while another process generates event on the file
