@@ -54,7 +54,7 @@ The following fanotify events and information would need to be added to tackle t
 * ''dirent modification'' permission events to approve modification to directory content '''before''' it is modified (e.g. ''FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM'')
 * Report file range information in ''FAN_ACCES_PERM'' and ''FAN_MODIFY_PERM'' permission events
 
-With the lookup permission event and file range info, HSM will be able to support migrating directory content and partial file content.
+With the lookup permission event and file range info, HSM will be able to support migrating directory and partial file content.
 
 With the modification permission events, HSM will be able to maintain a crash safe registry of the filesystem modified objects.
 
