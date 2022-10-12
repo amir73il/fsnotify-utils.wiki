@@ -63,13 +63,14 @@ With the modification permission events, HSM will be able to maintain a crash sa
 
 == Performance vs. Resource Utilization ==
 
-When lazily walking a large data set, LSM needs to subscribe for modification permission events
-on every directory which contains ''non dirty'' files.  In the worst case, HSM may end up pinning
-all the directories in the data set to inode cache due to the fanotify marks and that could deplete
-the entire system resources.
+When lazily walking a large data set, LSM needs to subscribe for permission events on every file or directory
+with incomplete content and on every directory which contains ''non dirty'' files.
 
-This resource utilization problem could be addressed by subscribing to modification permission events on a [[filesystem mark]].
-Doing that will result in calling the HSM and waiting for its approval before any filesystem object modification
+In the worst case, HSM may end up pinning all the directories in the data set to inode cache due to the
+fanotify marks and that could deplete the entire system resources.
+
+This resource utilization problem could be addressed by subscribing to permission events on a [[filesystem mark]].
+Doing that will result in calling the HSM and waiting for its approval before any filesystem object access or modification
 and that is going to have unacceptable performance impact in real life workloads.
 
 === Evictable inode marks ===
