@@ -6,7 +6,7 @@
 ** <strike>Subscribe to joint MOVED_FROM/MOVED_TO event (FAN_RENAME)</strike> (v5.17)
 ** <strike>Add fanotify support to [https://github.com/inotify-tools/inotify-tools/pull/134 inotify-tools]</strike>
 * [[Hierarchical Storage Management API]]
-** <strike>Monitor entire filesystem with [[super block root watch]]</strike> (v4.20)
+** <strike>Monitor entire filesystem with [[filesystem watch]]</strike> (v4.20)
 ** <strike>Evictable ignore marks</strike> (v5.19)
 ** Persistent ignore marks (in xattr)
 ** Subscribe to lookup permission events (FAN_LOOKUP_PERM)

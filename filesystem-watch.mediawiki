@@ -1,12 +1,12 @@
 == Motivation ==
-Super block root watch is designed to solve the scalability issues
+Filesystem watch is designed to solve the scalability issues
 with inotify recursive watches.
 
 Other operating systems have a scalable way of watching changes on
-a large file system. Windows has USN Journal, macOS has FSEvents
+a large filesystem. Windows has USN Journal, macOS has FSEvents
 and BSD has kevents.
 
-Currently, the only way in Linux to monitor file system ''dirent modification'' events
+Currently, the only way in Linux to monitor filesystem ''dirent modification'' events
 (e.g. create/delete/move) is the recursive inotify watch way and
 this method scales very poorly for large enough directory trees.
 Beyond the exploding probability of a need for full scan, pinning
@@ -16,16 +16,16 @@ The efforts to merge fanotify took several steps in the direction
 of solving the scalability issue, but they did not go all the way
 to provide the functionality required to replace inotify.
 
-The fanotify super block watch patch set is meant to fill this gap
+The fanotify filesystem watch patch set is meant to fill this gap
 in functionality and add the functionality of a root watch.
 
 == Patches ==
 
 The patches were arranged in 4 logical groups, which were denoted by 4 branch heads:
 
-The '''fsnotify_sb''' series added the super block root watch functionality to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v4.20-rc1.
+The '''fsnotify_sb''' series added the filesystem watch functionality to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v4.20-rc1.
 
-The '''fanotify_sb''' series added the user API and functionality for reporting all events on a super block via the fanotify backend. It was merged to kernel v4.20-rc1.
+The '''fanotify_sb''' series added the user API and functionality for reporting all events on a filesystem via the fanotify backend. It was merged to kernel v4.20-rc1.
 
 The '''fsnotify_dirent''' series added reporting ''dirent modification'' events (e.g. create/delete/rename) to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v5.1-rc1.
 
