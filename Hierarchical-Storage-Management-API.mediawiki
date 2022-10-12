@@ -35,28 +35,69 @@ A very basic HSM can be implemented with fanotify APIs available since Linux ker
 
 * Call ''fcntl(fd, F_SETLEASE, F_WRLCK)'' to acquire exclusive access to a file object before migrating its content away
 * Calls ''fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)'' to evict the local object content after migrating its content away
-* Subscribe to ''FAN_OPEN_PERM'' permission events on a [[filesystem watch]] to approve of any filesystem object access
-* Subscribe to ''FAN_MODIFY'' fanotify events on a [[filesystem watch]] to be notified after every file content modification
-* Subscribe to ''dirent modification'' events on a [[filesystem watch]] to be notified after every directory content modification
+* Subscribe to ''FAN_OPEN_PERM'' permission events on objects with evicted content to approve filesystem object access
+* Subscribe to ''FAN_MODIFY'' fanotify events on a [[filesystem mark]] to be notified after every file content modification
+* Subscribe to ''dirent modification'' events on a [[filesystem mark]] to be notified after every directory content modification
 
-This basic HSM implementation would have two major drawbacks:
-# Calling the HSM and waiting for its approval before any filesystem object access is going to have unacceptable performance impact in real life workloads
-# Modification events are delivered after the modification of the object and can be lost on system crash, so HSM needs to rescan the entire data set on startup
-# This HSM cannot support migrating directory content, because HSM is not called before looking up path components
-# This HSM cannot support migrating partial file content, because HSM is not provided the file range information on content access
+This basic HSM implementation would have some major drawbacks:
+# HSM needs to scan the entire data set on startup, to find objects with evicted content and subscribe to permission events
+# Modification events can be lost on system crash, so HSM needs to scan the entire data set on startup, looking for changed content
+# HSM cannot support migrating directory content, because HSM is not called before looking up path components
+# HSM cannot support migrating partial file content, because HSM is not provided the file range information on content access
 
 === New fanotify events and information ===
 
 The following fanotify events and information would need to be added to tackle the functional shortcomings of the aformentioned basic HSM:
 
-* ''FAN_LOOKUP_PERM'' permission event to approve lookup of entries in a directory
+* ''FAN_LOOKUP_PERM'' permission event to approve lookup of entries in a directory with evicted content
 * ''FAN_MODIFY_PERM'' permission event to approve modification to a file content '''before''' it is modified
 * ''dirent modification'' permission events to approve modification to directory content '''before''' it is modified (e.g. ''FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM'')
 * Report file range information in ''FAN_ACCES_PERM'' and ''FAN_MODIFY_PERM'' permission events
+
+HSM can use the lookup permission event to lazily subscribe to lookup and modify permission events on children
+during path lookup to avoid scanning for objects with evicted content and objects with unmodified content on startup.
 
 With the lookup permission event and file range info, HSM will be able to support migrating directory and partial file content.
 
 With the modification permission events, HSM will be able to maintain a crash safe registry of the filesystem modified objects.
 
-However, all the new permission events are going to increase the performance impact even further.
+== Performance vs. Resource Utilization ==
+
+When lazily walking a large data set, LSM needs to subscribe for modification permission events
+on every directory which contains ''non dirty'' files.  In the worst case, HSM may end up pinning
+all the directories in the data set to inode cache due to the fanotify marks and that could deplete
+the entire system resources.
+
+This resource utilization problem could be addressed by subscribing to modification permission events on a [[filesystem mark]].
+Doing that will result in calling the HSM and waiting for its approval before any filesystem object modification
+and that is going to have unacceptable performance impact in real life workloads.
+
+=== Evictable inode marks ===
+
+One solution to this problem is an fanotify feature called ''evictable inode marks'' that was merged to kernel version v5.19.
+
+The idea is to subscribe for permission events on a [[filesystem mark]] and then
+as HSM handles the permission events, it lazily adds ''evictable inode marks'' with ignore masks on the file and directories
+that it is NOT interested in getting events from.
+
+The difference from the lazy walking of the data set, is that those ''evictbale inode marks'' with ignore masks
+may be evicted from inode cache, because at any time, HSM may get an undesired event and re-establish the
+''evictable inode mark'' with ignore mask.
+
+=== Persistent inode marks ===
+
+The concept of ''evictable inode marks'' can be further enhanced to support ''persistent inode marks''
+that are stored in xattr on the inode on-disk.
+
+When HSM sets a ''persistent inode mark'' with ignore mask on a file or directory, it also does not pin the
+inode to inode cache, but unlike the ''evictable inode mark'', the ''persistent inode mark'' is re-established
+by the kernel automatically when the inode is loaded back into inode cache, without having to go through the
+cycle of sending a permission event to HSM and let HSM re-establish an ''evictable inode mark''.
+
+Avoiding the unneeded userspace cycle is nice, but the biggest performance benefit of ''persistent inode marks''
+would be achieved if HSM subscribes to permissions events with ''persistent inode marks'' and not on a
+[[filesystem mark]].  In that case, HSM lazily walks the data set, setting up ''persistent inode marks''
+only on the files and directories it needs to migrate and then there is almost no performance penalty
+of fsnotify for accessing filesystem objects whose full content available in the filesystem.
+
 
