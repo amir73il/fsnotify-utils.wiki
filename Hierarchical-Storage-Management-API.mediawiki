@@ -52,6 +52,7 @@ The following fanotify events would need to be added to tackle some of the short
 * ''FAN_MODIFY_PERM'' permission event to approve modification to a file content '''before''' it is modified
 * ''dirent modification'' permission events to approve modification to directory content '''before''' it is modified (e.g. ''FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM'')
 
+
 With those events available, HSM will be able to support migrating directory content and HSM will be able
 to maintain a crash safe registry of the local filesystem modified objects.
 However, all the new permission events are going to increase the performance impact even further.
