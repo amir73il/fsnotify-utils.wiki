@@ -27,7 +27,7 @@ The '''fsnotify_sb''' series added the super block root watch functionality to t
 
 The '''fanotify_sb''' series added the user API and functionality for reporting all events on a super block via the fanotify backend. It was merged to kernel v4.20-rc1.
 
-The '''fsnotify_dirent''' series added reporting _dirent modification events_ (e.g. create/delete/rename) to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v5.1-rc1.
+The '''fsnotify_dirent''' series added reporting ''dirent modification'' events (e.g. create/delete/rename) to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v5.1-rc1.
 
 The '''fanotify_dirent''' series added the user API and functionality of reporting ''dirent modification'' events (e.g. create/delete/rename) to the fanotify backend. It was merged to kernel v5.1-rc1.
 
