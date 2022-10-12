@@ -30,5 +30,16 @@ Providing a generic VFS implementation for HSM API based on fanotify is exactly 
 The following sections will list the APIs already available in the Linux kernel that could be utilized by an HSM implementation and the missing APIs that will need to be added to the Linux kernel in order to enable a complete and useful HSM implementation.
 
 === Existing APIs ===
-* HSM can call ``fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)`` to evict the local object content
-* HSM can subscribe to the ``FAN_OPEN_PERM`` fanotify permission event on a ``FAN_MARK_FILESYSTEM`` to be notified and approve of any filesystem object access
+
+A very basic HSM can be implemented with Linux kernel APIs available since kernel version v5.1:
+
+* HSM can call ''fcntl(fd, F_SETLEASE, F_WRLCK)'' to acquire exclusive access to a file object before migrating its content away
+* HSM can call ''fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)'' to evict the local object content after migrating its content away
+* HSM can subscribe to the ''FAN_OPEN_PERM'' fanotify permission event on a [[filesystem watch]] to be notified and approve of any filesystem object access
+* HSM can subscribe to ''FAN_MODIFY'' fanotify events on a [[filesystem watch]] to be notified after every file content modification
+* HSM can subscribe to ''dirent modification'' events on a [[filesystem watch]] to be notified after every directory content modification
+
+This basic HSM implementation would have two major drawbacks:
+# Calling the HSM and waiting for its approval before any filesystem object access is going to have a significant and unacceptable performance impact in real life workloads
+# Modification events that are delivered after the modification of the object can be lost on system crash, which will require the HSM to rescan the entire data set on every bringup
+
