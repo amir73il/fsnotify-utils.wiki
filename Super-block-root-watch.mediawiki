@@ -23,15 +23,11 @@ in functionality and add the functionality of a root watch.
 
 The patches were arranged in 4 logical groups, which were denoted by 4 branch heads:
 
-=== fsnotify_sb ===
-This series added the super block root watch functionality to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v4.20-rc1 .
+The '''fsnotify_sb''' series added the super block root watch functionality to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v4.20-rc1.
 
-=== [fanotify_sb ===
-This series added the user API and functionality for reporting all events on a super block via the fanotify backend. It was merged to kernel v4.20-rc1.
+The '''fanotify_sb''' series added the user API and functionality for reporting all events on a super block via the fanotify backend. It was merged to kernel v4.20-rc1.
 
-=== fsnotify_dirent ===
-This series added reporting _dirent modification events_ (e.g. create/delete/rename) to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v5.1-rc1.
+The '''fsnotify_dirent''' series added reporting _dirent modification events_ (e.g. create/delete/rename) to the fsnotify infrastructure, without adding user API and without adding support for it in any backend. It was merged to kernel v5.1-rc1.
 
-=== fanotify_dirent ===
-This series added the user API and functionality of reporting ''dirent modification'' events (e.g. create/delete/rename) to the fanotify backend. It was merged to kernel v5.1-rc1.
+The '''fanotify_dirent''' series added the user API and functionality of reporting ''dirent modification'' events (e.g. create/delete/rename) to the fanotify backend. It was merged to kernel v5.1-rc1.
 
