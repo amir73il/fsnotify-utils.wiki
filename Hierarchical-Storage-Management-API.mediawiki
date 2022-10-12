@@ -14,4 +14,13 @@ filesystem when the migration has completed or whether the migration has failed.
 If the migration has succeeded, the filesystem will grant access to the object content and
 if the migration has failed, the filesystem will deny access to missing object content.
 
-== Linux and DMAPI ==
+== Linux/XFS and DMAPI ==
+[https://en.wikipedia.org/wiki/DMAPI DMAPI] is a standard for HSM-filesystem API that was implemented by some non-Linux filesystems.
+The only Linux filesystem that had partial support for DMAPI is XFS, but DMAPI support was never fully upstreamed.
+
+In Linux kernel v2.6.36,
+commit [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=288699fecaffa1ef8f75f92020cbb593a772e487 288699fecaff xfs: drop dmapi hooks] removed most of the XFS DMAPI code, saying that
+''"If we'll ever get HSM support in mainline at least the namespace events can be done much saner
+in the VFS instead of the individual filesystem, so it's not like this is much help for future work."''
+
+Providing a generic VFS implementation for HSM API based on fanotify is exactly what this project aims to do.
