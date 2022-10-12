@@ -24,3 +24,11 @@ commit [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commi
 in the VFS instead of the individual filesystem, so it's not like this is much help for future work."''
 
 Providing a generic VFS implementation for HSM API based on fanotify is exactly what this project aims to do.
+
+== Towards a generic Linux HSM API ==
+
+The following sections will list the APIs already available in the Linux kernel that could be utilized by an HSM implementation and the missing APIs that will need to be added to the Linux kernel in order to enable a complete and useful HSM implementation.
+
+=== Existing APIs ===
+* HSM can call ``fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)`` to evict the local object content
+* HSM can subscribe to the ``FAN_OPEN_PERM`` fanotify permission event on a ``FAN_MARK_FILESYSTEM`` to be notified and approve of any filesystem object access
