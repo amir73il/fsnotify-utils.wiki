@@ -61,7 +61,7 @@ With the lookup permission event and file range info, HSM will be able to suppor
 
 With the modification permission events, HSM will be able to maintain a crash safe registry of the filesystem modified objects.
 
-== Performance vs. Resource Utilization ==
+== Resource Utilization vs. Performance ==
 
 When lazily walking a large data set, LSM needs to subscribe for permission events on every file or directory
 with incomplete content and on every directory which contains ''non dirty'' files.
