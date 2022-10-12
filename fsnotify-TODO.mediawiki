@@ -18,5 +18,5 @@
 * Stress testing to catch rare race conditions
 ** File gets unlinked while another process generates event on the file
 ** Mark gets removed while another process generates event for the mark
-** Group gets removed thus removing all associated marks while inodes with those marks get unlinked by another process
+** Group gets removed thus removing all associated marks while inodes with those marks get unlinked
 * Benchmarking testsuite to track VFS performance regressions
