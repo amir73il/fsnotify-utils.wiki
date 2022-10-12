@@ -7,8 +7,8 @@
 ** <strike>Add fanotify support to [https://github.com/inotify-tools/inotify-tools/pull/134 inotify-tools]</strike>
 * [[Hierarchical Storage Management API]]
 ** <strike>Monitor entire filesystem with [[filesystem mark]]</strike> (v4.20)
-** <strike>Evictable ignore marks</strike> (v5.19)
-** Persistent ignore marks (in xattr)
+** <strike>Evictable inode marks</strike> (v5.19)
+** Persistent inode marks (in xattr)
 ** Subscribe to lookup permission events (FAN_LOOKUP_PERM)
 ** Subscribe to modification permission events (FAN_MODIFY_PERM)
 ** Subscribe to ''dirent modification'' permission events (FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM)
