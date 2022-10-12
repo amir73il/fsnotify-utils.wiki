@@ -42,4 +42,18 @@ A very basic HSM can be implemented with fanotify APIs available since Linux ker
 This basic HSM implementation would have two major drawbacks:
 # Calling the HSM and waiting for its approval before any filesystem object access is going to have unacceptable performance impact in real life workloads
 # Modification events are delivered after the modification of the object and can be lost on system crash, so HSM needs to rescan the entire data set on startup
+# This HSM cannot support migrating directory content, because HSM is not called before looking up path components
+
+=== New fanotify events ===
+
+The following fanotify events would need to be added to tackle some of the shortcomings of the aformentioned basic HSM:
+
+* ''FAN_LOOKUP_PERM'' permission event to approve lookup of entries in a directory
+* ''FAN_MODIFY_PERM'' permission event to approve modification to a file content '''before''' is modified
+* ''dirent modification'' permission events (e.g. ''FAN_CREATE_PERM'') to approve modification to directory content '''before''' it is modified
+
+With those events available, HSM will be able to support migrating directory content and HSM will be able
+to maintain a crash safe registry of the local filesystem modified objects.
+However, all the new permission events are going to increase the performance impact even further.
+
 
