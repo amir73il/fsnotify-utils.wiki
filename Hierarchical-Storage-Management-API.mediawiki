@@ -33,11 +33,11 @@ The following sections will list the APIs already available in the Linux kernel 
 
 A very basic HSM can be implemented with fanotify APIs available since Linux kernel version v5.1:
 
-* HSM can call ''fcntl(fd, F_SETLEASE, F_WRLCK)'' to acquire exclusive access to a file object before migrating its content away
-* HSM can call ''fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)'' to evict the local object content after migrating its content away
-* HSM can subscribe to the ''FAN_OPEN_PERM'' fanotify permission event on a [[filesystem watch]] to be notified and approve of any filesystem object access
-* HSM can subscribe to ''FAN_MODIFY'' fanotify events on a [[filesystem watch]] to be notified after every file content modification
-* HSM can subscribe to ''dirent modification'' events on a [[filesystem watch]] to be notified after every directory content modification
+* Call ''fcntl(fd, F_SETLEASE, F_WRLCK)'' to acquire exclusive access to a file object before migrating its content away
+* Calls ''fallocate(fd, FALLOC_FL_PUNCH_HOLE, ...)'' to evict the local object content after migrating its content away
+* Subscribe to the ''FAN_OPEN_PERM'' fanotify permission event on a [[filesystem watch]] to be notified and approve of any filesystem object access
+* Subscribe to ''FAN_MODIFY'' fanotify events on a [[filesystem watch]] to be notified after every file content modification
+* Subscribe to ''dirent modification'' events on a [[filesystem watch]] to be notified after every directory content modification
 
 This basic HSM implementation would have two major drawbacks:
 # Calling the HSM and waiting for its approval before any filesystem object access is going to have unacceptable performance impact in real life workloads
