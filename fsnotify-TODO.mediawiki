@@ -12,6 +12,7 @@
 ** Subscribe to lookup permission events (FAN_LOOKUP_PERM)
 ** Subscribe to modification permission events (FAN_MODIFY_PERM)
 ** Subscribe to ''dirent modification'' permission events (FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM)
+** Synchronous destory of a mark (FAN_MARK_DESTROY)
 
 == Testing ==
 * <strike>Add more test cases to LTP</strike>

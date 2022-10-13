@@ -120,14 +120,14 @@ users until the time that HSM service is running and all the fanotify marks
 have been established.
 
 HSM must be allowed to populate the content of the accessed object, file or directory, by calling
-VFS system call (e.g. ''write(2)'', ''mknodat(2)''), before responding to the permission event and
+VFS system calls (e.g. ''write(2)'', ''mknodat(2)''), before responding to the permission event and
 for that reason, VFS lock on the object must not be held in the context of permission event handling.
 
 Once a filesystem object content is fully populated, HSM may remove the fanotify mark or add
 an fanotify mark with ignore mask to suppress future access permission events for that object,
 but that can only be done '''after''' the object content has been populated.
 
-If the system call used to populate the object content would have generated permission events themselves,
+If the system calls used to populate the object content would have generated permission events themselves,
 that would not have been a desired outcome. To avoid those recursive permission events,
 fanotify permission events carry a special file descriptor of the object that can be used in
 system calls (e.g. ''write(2)'', ''mknodat(2)'') to modify to content of the object without generating permission events.
@@ -137,17 +137,34 @@ system calls (e.g. ''write(2)'', ''mknodat(2)'') to modify to content of the obj
 HSM can evict regular file content, fully or partially, using the ''FALLOC_FL_PUNCH_HOLE'' command to ''fallocate(2)'',
 but special care needs to be taken to synchronize this operation with object content access.
 
-HSM will use ''F_SETLEASE'' command to try and aquire an exclusive write lease on an object before evicting its content.
+HSM will use ''F_SETLEASE'' command to try and acquire an exclusive write lease on an object before evicting its content.
 If any process has an open file descriptor to the object, exclusive write lease will be denied.
 If HSM was granted the exclusive write lease, it will add permission events to the event mask or
 remove permission events from the ignore mask of the fanotify inode mark on the object.
 
-Updating the fsnotify event mask on the inode object would need to be synchronized against fsnotify's
-lockless check of the inode event mask to guarantee the delivery of permission events
+Updating the fanotify mark masks on the inode object would need to be synchronized against fsnotify
+hooks checks for marks and event masks to guarantee the delivery of future permission events
 '''before''' HSM starts to evict the file content.
 
-This synchronization a little bit easier to achieve when removing permission events from the ignore mask
-of an fanotify inode mark, because the ignore marks are checked by fsnotify under ''srcu_read_lock()''.
+When HSM is using permission events in ignore mask of inode marks to suppress permission events
+on objects with populated content, there is always a [[filesystem mark]] with permission events
+in its mask, which guarantees that fsnotify hooks lockless check of sb/mount/inode event mask
+will not drop the event.
 
-A new ''fanotify_mark(2)'' command ''FAN_MARK_REMOVE_SYNC'' could be implemented, which
-calls ''synchronize_srcu()'' after mark mask update and that should be enough.
+The synchronization is thus easier to achieve in this mode without paying performance penalty
+in the likely case of no fsnotify marks that are interested in permission events at all.
+
+A new ''fanotify_mark(2)'' command ''FAN_MARK_DESTROY'' could be implemented, which detaches
+the mark from the object and calls ''synchronize_srcu()'' to wait for in-progress permission
+events to compelete. That should be enough to guarantee that permission events that would
+have been ignored before the command will not be ignored after the synchronous destroy of
+the mark is completed.
+
+Once HSM has guaranteed the delivery of future permission events, and ''before'' it starts evicting file content,
+it should release the acquired write lease on the file.
+If HSM receives a singal to break the write lease or a permission event on the file '''before'''
+starting to evict file content, HSM should abort file content eviction.
+
+If HSM receives a permission event on the file '''after''' it has started or completed
+to evict file content, HSM will perform the operations to populate the file content.
+
