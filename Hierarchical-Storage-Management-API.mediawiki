@@ -132,7 +132,7 @@ that would not have been a desired outcome. To avoid those recursive permission 
 fanotify permission events carry a special file descriptor of the object that can be used in
 system calls (e.g. ''write(2)'', ''mknodat(2)'') to modify to content of the object without generating permission events.
 
-=== Evicting object content ===
+=== Evicting file content ===
 
 HSM can evict regular file content, fully or partially, using the ''FALLOC_FL_PUNCH_HOLE'' command to ''fallocate(2)'',
 but special care needs to be taken to synchronize this operation with object content access.
