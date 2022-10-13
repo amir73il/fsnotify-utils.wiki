@@ -12,7 +12,7 @@ For example, when filesystem notifies HSM that an object without content is abou
 HSM needs to migrate the content of the object back into the filesystem and notify the
 filesystem when the migration has completed or whether the migration has failed.
 If the migration has succeeded, the filesystem will grant access to the object content and
-if the migration has failed, the filesystem will deny access to missing object content.
+if the migration has failed, the filesystem will deny access to the object with incomplete content.
 
 == Linux/XFS and DMAPI ==
 [https://en.wikipedia.org/wiki/DMAPI DMAPI] is a standard for HSM-filesystem API that was implemented by some non-Linux filesystems.
@@ -47,7 +47,7 @@ This basic HSM implementation would have some major drawbacks:
 
 === New fanotify events and information ===
 
-The following fanotify events and information would need to be added to tackle the functional shortcomings of the aformentioned basic HSM:
+The following fanotify events and information would need to be added to tackle the functional shortcomings of the aforementioned basic HSM:
 
 * ''FAN_LOOKUP_PERM'' permission event to approve lookup of entries in a directory with evicted content
 * ''FAN_MODIFY_PERM'' permission event to approve modification to a file content '''before''' it is modified
@@ -63,11 +63,12 @@ With the modification permission events, HSM will be able to maintain a crash sa
 
 == Resource Utilization vs. Performance ==
 
-When lazily walking a large data set, LSM needs to subscribe for permission events on every file or directory
-with incomplete content and on every directory which contains ''non dirty'' files.
+When lazily walking a large data set, LSM needs to subscribe for permission events on every filesystem object
+with incomplete content and on every filesystem object not listed in the modified objects registry.
 
-In the worst case, HSM may end up pinning all the directories in the data set to inode cache due to the
-fanotify marks and that could deplete the entire system resources.
+In the worst case, HSM may end up setting inode marks on the entire data set.
+Inode marks pin the inode to inode cache, so in that worst case, the fanotify marks
+could deplete the entire system resources.
 
 This resource utilization problem could be addressed by subscribing to permission events on a [[filesystem mark]].
 Doing that will result in calling the HSM and waiting for its approval before any filesystem object access or modification
@@ -79,7 +80,7 @@ One solution to this problem is an fanotify feature called ''evictable inode mar
 
 The idea is to subscribe for permission events on a [[filesystem mark]] and then
 as HSM handles the permission events, it lazily adds ''evictable inode marks'' with ignore masks on the file and directories
-that it is NOT interested in getting events from.
+that it is NOT interested in getting events for.
 
 The difference from the lazy walking of the data set, is that those ''evictbale inode marks'' with ignore masks
 may be evicted from inode cache, because at any time, HSM may get an undesired event and re-establish the
@@ -99,6 +100,7 @@ Avoiding the unneeded userspace cycle is nice, but the biggest performance benef
 would be achieved if HSM subscribes to permissions events with ''persistent inode marks'' and not on a
 [[filesystem mark]].  In that case, HSM lazily walks the data set, setting up ''persistent inode marks''
 only on the files and directories it needs to migrate and then there is almost no performance penalty
-of fsnotify for accessing filesystem objects whose full content available in the filesystem.
+of fsnotify for accessing filesystem objects whose full content is available in the filesystem and are
+already recorded in the modified objects registry.
 
 
