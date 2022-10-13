@@ -103,4 +103,51 @@ only on the files and directories it needs to migrate and then there is almost n
 of fsnotify for accessing filesystem objects whose full content is available in the filesystem and are
 already recorded in the modified objects registry.
 
+== Synchronizing access to objects ==
 
+It should be obvious that users must not be allowed to access filesytsem objects with evicted content
+and that HSM is not allowed to evict filesystem content while that content is being accessed,
+so some synchronization techniques are needed to make sure that there are no races that can allow that.
+
+=== Populating object content ===
+
+One way or another, HSM needs to make sure to setup fanotify marks on startup,
+that will guarantee the delivery of permission events before access or modification
+to filesystem objects with incomplete content.
+
+HSM systems can be setup in a way that does not expose the filesystem mount to
+users until the time that HSM service is running and all the fanotify marks
+have been established.
+
+HSM must be allowed to populate the content of the accessed object, file or directory, by calling
+VFS system call (e.g. ''write(2)'', ''mknodat(2)''), before responding to the permission event and
+for that reason, VFS lock on the object must not be held in the context of permission event handling.
+
+Once a filesystem object content is fully populated, HSM may remove the fanotify mark or add
+an fanotify mark with ignore mask to suppress future access permission events for that object,
+but that can only be done '''after''' the object content has been populated.
+
+If the system call used to populate the object content would have generated permission events themselves,
+that would not have been a desired outcome. To avoid those recursive permission events,
+fanotify permission events carry a special file descriptor of the object that can be used in
+system calls (e.g. ''write(2)'', ''mknodat(2)'') to modify to content of the object without generating permission events.
+
+=== Evicting object content ===
+
+HSM can evict regular file content, fully or partially, using the ''FALLOC_FL_PUNCH_HOLE'' command to ''fallocate(2)'',
+but special care needs to be taken to synchronize this operation with object content access.
+
+HSM will use ''F_SETLEASE'' command to try and aquire an exclusive write lease on an object before evicting its content.
+If any process has an open file descriptor to the object, exclusive write lease will be denied.
+If HSM was granted the exclusive write lease, it will add permission events to the event mask or
+remove permission events from the ignore mask of the fanotify inode mark on the object.
+
+Updating the fsnotify event mask on the inode object would need to be synchronized against fsnotify's
+lockless check of the inode event mask to guarantee the delivery of permission events
+'''before''' HSM starts to evict the file content.
+
+This synchronization a little bit easier to achieve when removing permission events from the ignore mask
+of an fanotify inode mark, because the ignore marks are checked by fsnotify under ''srcu_read_lock()''.
+
+A new ''fanotify_mark(2)'' command ''FAN_MARK_REMOVE_SYNC'' could be implemented, which
+calls ''synchronize_srcu()'' after mark mask update and that should be enough.
