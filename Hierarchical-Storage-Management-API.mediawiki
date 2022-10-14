@@ -162,9 +162,10 @@ the mark is completed.
 
 Once HSM has guaranteed the delivery of future permission events, and '''before''' it starts evicting file content,
 it should release the acquired write lease on the file.
-If HSM receives a singal to break the write lease or a permission event on the file '''before'''
-starting to evict file content, HSM should abort file content eviction.
+
+If any process opens the file while HSM is holding the write lease, HSM will receive a singal to break the write lease.
+If HSM receives a singal to break the write lease or receives permission event on the file
+'''before''' starting to evict file content, HSM should abort file content eviction.
 
 If HSM receives a permission event on the file '''after''' it has started or completed
-to evict file content, HSM will perform the operations to populate the file content.
-
+to evict file content, HSM will perform the operations to [[Hierarchical-Storage-Management-API#Populating_object_content|populate the file content]].
