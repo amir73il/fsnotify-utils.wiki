@@ -236,6 +236,8 @@ and sets an fanotify mount mark for permission events on the mount before moving
 On user access to an object with incomplete content, HTTPDirFS fetches
 the object content by HTTP to local filesystem and updates the ''metadata registry''.
 
+'''TODO:'''
+
 On user access to an object with fully cached content, HTTPDirFS sets
 either a persistent or evictable inode mark (whichever is supported by kernel)
 with permission events in ignore mask, to suppress future permission events
@@ -245,3 +247,10 @@ If persistent inode mark are supported by kernel, no permission events will
 be delivered on access to an object with fully cached content, not even after
 restarting HTTPDirFS.
 
+=== Invalidating local cache ===
+
+'''TBD'''
+
+=== Tracking local modifications ===
+
+'''TBD'''
