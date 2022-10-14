@@ -42,7 +42,7 @@ There is at least one known example of an HSM that is implemented in the kernel,
 
 The Android [https://source.android.com/docs/core/architecture/kernel/incfs Incremental File System] can be seen as an HSM to access Android applications directly from the ''cloud'' without having to install them locally.
 
-It was implemented as a kernel driver, because the performance overhead of FUSE (context switches in particular) was considered acceptable for the Android workloads.
+It was implemented as a kernel driver, because the performance overhead of FUSE (context switches in particular) was considered unacceptable for the Android workloads.
 
 === XFS and DMAPI ===
 
