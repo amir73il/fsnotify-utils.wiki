@@ -63,7 +63,7 @@ With the modification permission events, HSM will be able to maintain a crash sa
 
 == Resource Utilization vs. Performance ==
 
-When lazily walking a large data set, LSM needs to subscribe for permission events on every filesystem object
+When lazily walking a large data set, HSM needs to subscribe for permission events on every filesystem object
 with incomplete content and on every filesystem object not listed in the modified objects registry.
 
 In the worst case, HSM may end up setting inode marks on the entire data set.
@@ -160,7 +160,7 @@ events to compelete. That should be enough to guarantee that permission events t
 have been ignored before the command will not be ignored after the synchronous destroy of
 the mark is completed.
 
-Once HSM has guaranteed the delivery of future permission events, and ''before'' it starts evicting file content,
+Once HSM has guaranteed the delivery of future permission events, and '''before''' it starts evicting file content,
 it should release the acquired write lease on the file.
 If HSM receives a singal to break the write lease or a permission event on the file '''before'''
 starting to evict file content, HSM should abort file content eviction.
