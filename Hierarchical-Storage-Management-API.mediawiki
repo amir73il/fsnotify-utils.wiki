@@ -218,12 +218,11 @@ HTTPDirFS implements a [https://en.wikipedia.org/wiki/Filesystem_in_Userspace FU
 access safe filesystem objects, whose content is migrated to local filesystem on first access.
 
 The reference implementation demonstrate the use of fanotify HSM APIs for migrating object
-content to local filesystem on direct access to the local filesystem, namely ''fanotify mode'',
-without the need for an ''overlaid filesystem''.
+content to local filesystem on direct access to the local filesystem,
+without the need for an ''overlaid filesystem'', namely ''fanotify mode''.
 
-When invoking ''httpdirfs'' with the command line argument ''--fanotify'',
-fanotify HSM APIs are used instead of FUSE. The ''fanotify mode'' requires a kernel with
-fanotify HSM APIs patches.
+''fanotify mode'' is invoked with the ''httpdirfs'' command line argument ''--fanotify''.
+''fanotify mode'' requires a kernel with fanotify HSM APIs patches.
 
 === Cache state management ===
 
