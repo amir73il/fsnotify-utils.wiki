@@ -14,9 +14,40 @@ filesystem when the migration has completed or whether the migration has failed.
 If the migration has succeeded, the filesystem will grant access to the object content and
 if the migration has failed, the filesystem will deny access to the object with incomplete content.
 
-== Linux/XFS and DMAPI ==
-[https://en.wikipedia.org/wiki/DMAPI DMAPI] is a standard for HSM-filesystem API that was implemented by some non-Linux filesystems.
-The only Linux filesystem that had partial support for DMAPI is XFS, but DMAPI support was never fully upstreamed.
+== HSM for Linux ==
+HSM is a very old concept and many different HSM systems are in use or have been
+in use on different operating systems.
+
+HSM systems for Linux are also available, despite the fact that there is no generic HSM API available in Linux.
+
+Most of these HSM systems use proprietary code, so information about them is limited to pieces of information collected from public sources.
+Following are some examples of how HSM systems for Linux work.
+
+=== FUSE pass-through ===
+Probably the most common way to implement an HSM system on Linux is by using a
+[https://en.wikipedia.org/wiki/Filesystem_in_Userspace FUSE] ''overlaid filesystem'' that exposes
+access safe filesystem objects.
+
+The FUSE filesystem intercepts all filesystem object access on the ''overlaid filesystem''
+and controls access to objects on the local filesystem, so it can manage seamless migration
+of local filesystem content.
+
+The use of a FUSE ''overlaid filesystem'' has noticeable performance cost even when accessing
+objects with complete content on local filesystem.
+
+The Android [https://lpc.events/event/16/contributions/1339/attachments/945/1861/LPC2022%20Fuse-bpf.pdf FUSE BPF] project is a proposed solution to reducing this performance cost.
+
+=== Out-of-tree driver ===
+There is at least one known example of an HSM that is implemented in the kernel, but was not upstreamed.
+
+The Android [https://source.android.com/docs/core/architecture/kernel/incfs Incremental File System] can be seen as an HSM to access Android applications directly from the ''cloud'' without having to install them locally.
+
+It was implemented as a kernel driver, because the performance overhead of FUSE (context switches in particular) was considered acceptable for the Android workloads.
+
+=== XFS and DMAPI ===
+
+[https://en.wikipedia.org/wiki/DMAPI DMAPI] is an old standard for HSM-filesystem API that is implemented by some non-Linux filesystems.
+The only Linux native filesystem that had partial support for DMAPI is XFS, but XFS DMAPI support was never fully upstreamed.
 
 In Linux kernel v2.6.36,
 commit [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=288699fecaffa1ef8f75f92020cbb593a772e487 288699fecaff xfs: drop dmapi hooks] removed most of the XFS DMAPI code, saying that
@@ -156,16 +187,39 @@ in the likely case of no fsnotify marks that are interested in permission events
 
 A new ''fanotify_mark(2)'' command ''FAN_MARK_DESTROY'' could be implemented, which detaches
 the mark from the object and calls ''synchronize_srcu()'' to wait for in-progress permission
-events to compelete. That should be enough to guarantee that permission events that would
+events to complete. That should be enough to guarantee that permission events that would
 have been ignored before the command will not be ignored after the synchronous destroy of
 the mark is completed.
 
 Once HSM has guaranteed the delivery of future permission events, and '''before''' it starts evicting file content,
 it should release the acquired write lease on the file.
 
-If any process opens the file while HSM is holding the write lease, HSM will receive a singal to break the write lease.
-If HSM receives a singal to break the write lease or receives permission event on the file
+If any process opens the file while HSM is holding the write lease, HSM will receive a signal to break the write lease.
+If HSM receives a signal to break the write lease or receives permission event on the file
 '''before''' starting to evict file content, HSM should abort file content eviction.
 
 If HSM receives a permission event on the file '''after''' it has started or completed
 to evict file content, HSM will perform the operations to [[Hierarchical-Storage-Management-API#Populating_object_content|populate the file content]].
+
+== Reference implementation ==
+
+To demonstrate how all the pieces of an HSM implementation using fanotify API come together,
+a reference implementation was created based on the open source code of [https://github.com/amir73il/httpdirfs HTTPDirFS].
+
+The code of the reference implementation is available on this [https://github.com/amir73il/httpdirfs/commits/fanotify_pre_content POC branch] and the kernel patches that implement the fanotify HSM APIs are available on this
+[https://github.com/amir73il/linux/commits/fanotify_pre_content fanotify POC branch].
+
+=== Direct access to local filesystem ===
+
+HTTPDirFS can be seen as a private case of HSM, which knows how to migrate content from
+a website to a local filesystem cache of that website.
+
+HTTPDirFS implements a [https://en.wikipedia.org/wiki/Filesystem_in_Userspace FUSE] ''overlaid filesystem'' that exposes
+access safe filesystem objects, whose content is migrated to local filesystem on first access.
+
+The reference implementation demonstrate the use of fanotify HSM APIs for migrating object
+content to local filesystem  on direct access to the local filesystem,
+without the need for an ''overlaid filesystem''.
+
+
+
