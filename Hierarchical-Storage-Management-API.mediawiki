@@ -238,13 +238,12 @@ the object content by HTTP to local filesystem and updates the ''metadata regist
 '''TODO:'''
 
 On user access to an object with fully cached content, HTTPDirFS sets
-either a persistent or evictable inode mark (whichever is supported by kernel)
-with permission events in ignore mask, to suppress future permission events
-on access to that object.
+either a persistent inode mark with permission events in ignore mask,
+to suppress future permission events on access to that object.
 
-If persistent inode mark are supported by kernel, no permission events will
-be delivered on access to an object with fully cached content, not even after
-restarting HTTPDirFS.
+Because of the persistent inode marks, permission events will
+not be delivered on access to an object with fully cached content,
+not even after restarting HTTPDirFS.
 
 === Invalidating local cache ===
 
