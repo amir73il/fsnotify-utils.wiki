@@ -277,11 +277,11 @@ by the ''fanotify mode'' service:
 # Punch out the content of local file
 # Restore persistent inode mark with ignore mark to allow open (back to Incomplete state)
 
-When terminated by write lease break signal of other handled signals,
+When terminated by write lease break signal or another handled signal,
 the command will restore the ignore mask to allow future opens, but the
 lease breaker open will be denied.
 
-The command could also be killed by an unhandked signal leaving the object in the
+The command could also be killed by an unhanded signal leaving the object in the
 Uninitialized state. In that case, the object will remain inaccessible until the
 command is run again to reset the cache to Incomplete state.
 
