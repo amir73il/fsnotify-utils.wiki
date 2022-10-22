@@ -270,9 +270,9 @@ the ''fanotify mode'' service, wether the service is running or stopped.
 
 The command runs the following sequence to synchronize cache evict with cache populate
 by the ''fanotify mode'' service:
-# Acquire exclusive write lease
-# Remove persistent ignore mask (back to Uninitialized state)
-# Release and reaquire write lease (with the protection of deny open)
+# Acquire exclusive write lease (no access events in progress)
+# Remove persistent ignore mask (deny new opens)
+# Release and reaquire write lease (no pending lease breaks from old opens)
 # Unlink the ''metadata registry'' entry
 # Punch out the content of local file
 # Restore persistent inode mark with ignore mark to allow open (back to Incomplete state)
