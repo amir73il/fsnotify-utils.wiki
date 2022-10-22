@@ -262,13 +262,14 @@ even after restarting HTTPDirFS.
 
 === Invalidating local cache ===
 
-HTTPDirFS has a oneshot command mode '--evict-file'' that can be used to evict cache
+HTTPDirFS has a oneshot command line ''--evict-file'' that can be used to evict cache
 of a fully or partly cache local file.
 
 Due to the use of persistent inode marks, this command can be run independently of
 the ''fanotify mode'' service, wether the service is running or stopped.
 
-The command runs the following sequence:
+The command runs the following sequence to synchronize cache evict with cache populate
+by the ''fanotify mode'' service:
 # Acquire exclusive write lease
 # Remove persistent ignore mask (back to Uninitialized state)
 # Release and reaquire write lease (with the protection of deny open)
