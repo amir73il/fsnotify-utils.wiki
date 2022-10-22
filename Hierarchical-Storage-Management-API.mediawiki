@@ -193,7 +193,7 @@ the mark is completed.
 
 Once HSM has guaranteed the delivery of future permission events, and '''before''' it starts evicting file content,
 HSM should release and re-acquire the write lease on the file to make
-sure that there are no pending leases breaks.
+sure that there are no pending write lease breakers.
 
 If any process opens the file while HSM is holding the write lease, HSM will receive a signal to break the write lease.
 If HSM receives a signal to break the write lease or receives permission event on the file
