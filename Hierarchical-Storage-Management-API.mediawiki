@@ -237,8 +237,8 @@ content are cached in the local filesystem - in a ''metadata registry''.
 
 An object can be in one of three states:
 * Uninitialized (deny open)
-* Incomplete content (watch access)
-* Populated content (no watch)
+* Incomplete content (access events)
+* Populated content (no events)
 
 When a file is created in local filesystem its cache state is uninitialized
 and any open syscall is denied.
@@ -270,18 +270,18 @@ the ''fanotify mode'' service, wether the service is running or stopped.
 
 The command runs the following sequence:
 # Acquire exclusive write lease
-# Remove persistent ignore mask (back to uninitialized state)
+# Remove persistent ignore mask (back to Uninitialized state)
 # Release and reaquire write lease (with the protection of deny open)
 # Unlink the ''metadata registry'' entry
 # Punch out the content of local file
-# Restore persistent inode mark with ignore mark to allow open (back to watch access state)
+# Restore persistent inode mark with ignore mark to allow open (back to Incomplete state)
 
 When terminated by write lease break signal of other handled signals,
 the command will restore the ignore mask to allow opens, but it could
-also be killed leaving the object in uninitialized state.
+also be killed leaving the object in Uninitialized state.
 
 In that case, the object will remain inaccessible until the command is run again
-to reset the cache state.
+to reset the cache to Incomplete state.
 
 === Tracking local modifications ===
 
