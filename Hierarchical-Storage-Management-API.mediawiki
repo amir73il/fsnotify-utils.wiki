@@ -227,19 +227,33 @@ without the need for an ''overlaid filesystem'', namely ''fanotify mode''.
 ''fanotify mode'' is invoked with the ''httpdirfs'' command line argument ''--fanotify''.
 ''fanotify mode'' requires a kernel with fanotify HSM APIs patches.
 
+HTTPDirFS ''fanotify mode'' uses a bind mount to expose the filesystem objects to user access
+and sets an fanotify mount mark with permission events on the mount before moving it into place.
+
 === Cache state management ===
 
 HTTPDirFS manages the cache state of objects - which parts of the object
 content are cached in the local filesystem - in a ''metadata registry''.
 
-HTTPDirFS ''fanotify mode'' uses a bind mount to expose the filesystem objects to user access
-and sets an fanotify mount mark for permission events on the mount before moving it into place.
+An object can be in one of three states:
+* Uninitialized (deny open)
+* Incomplete content (watch access)
+* Populated content (no watch)
 
-On user access to an object with incomplete content, HTTPDirFS fetches
-the object content by HTTP to local filesystem and updates the ''metadata registry''.
+When a file is created in local filesystem its cache state is uninitialized
+and any open syscall is denied.
 
-On user access to an object with fully cached content, HTTPDirFS sets
-a persistent inode mark with permission events in ignore mask,
+HTTPDirFS creates the cache entries lazily on first access to an unpopulated
+diretory. After the local sparse file is created and its ''metadata registry''
+entry, a persistent inode mark is set to ignore open permission events,
+allowing the local file to be opened.
+
+On first user access to an object with incomplete content, HTTPDirFS starts
+downloading the object content by HTTP to local file and updates the ''metadata registry''
+with the downloaded parts.
+
+On user access to an object with fully cached content, HTTPDirFS updates
+the persistent inode mark ignore mask to ignore access permission events,
 to suppress future permission events on access to that object.
 
 Because of the persistent inode marks, permission events will
@@ -248,7 +262,26 @@ even after restarting HTTPDirFS.
 
 === Invalidating local cache ===
 
-'''TBD'''
+HTTPDirFS has a oneshot command mode '--evict-file'' that can be used to evict cache
+of a fully or partly cache local file.
+
+Due to the use of persistent inode marks, this command can be run independently of
+the ''fanotify mode'' service, wether the service is running or stopped.
+
+The command runs the following sequence:
+# Acquire exclusive write lease
+# Remove persistent ignore mask (back to uninitialized state)
+# Release and reaquire write lease (with the protection of deny open)
+# Unlink the ''metadata registry'' entry
+# Punch out the content of local file
+# Restore persistent inode mark with ignore mark to allow open (back to watch access state)
+
+When terminated by write lease break signal of other handled signals,
+the command will restore the ignore mask to allow opens, but it could
+also be killed leaving the object in uninitialized state.
+
+In that case, the object will remain inaccessible until the command is run again
+to reset the cache state.
 
 === Tracking local modifications ===
 
