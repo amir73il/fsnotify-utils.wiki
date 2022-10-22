@@ -290,4 +290,30 @@ and attempt to download content of a file while the ''--evict-file'' command is 
 
 === Tracking local modifications ===
 
-'''TBD'''
+HTTPDirFS is a read-only local cache of a read-only website, but an HSM will typically
+cache a read-write remote storage. In that case, HSM would define the ''dirty'' state for
+locally modified cached object and would need to keep track of which objects are ''dirty'',
+so that their content could be written to the remote storage.
+
+'''TODO'''
+
+In the general case, local objects could also be created, deleted or renamed which can
+be considered as a ''dirty'' state for the cache directory object.
+The reference implementation does not support ''dirty'' directory state, so it watches
+create delete and rename permission events on the mount and denies them all.
+
+On modify permission events, modify is allowed only for fully cached files and
+HTTPDirFS writes the ''dirty'' state to the ''metadata registry'' '''before''' allowing
+the file modification.
+
+The ''evict-file'' command refuses to evict the content of a ''dirty'' file.
+
+After marking the file ''dirty'', an evictable mark with ignore mask is set on the file
+to ignore future modify permission events and an upload is scheduled for a future time.
+
+HTTPDirFS does not perform the actual upload, it only demonstrated to management of the
+''dirty'' state.  On completion of a fake upload, the following sequence is executed
+to clean the ''dirty'' state in a race free manner:
+# Acquire read lease (no existing writers)
+# Remove evictable mark using the FAN_MARK_SYNC flag (no in progress truncate(2))
+# Unlink the ''dirty'' mark from the ''metadata registry''
