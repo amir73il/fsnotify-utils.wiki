@@ -101,7 +101,7 @@ In the worst case, HSM may end up setting inode marks on the entire data set.
 Inode marks pin the inode to inode cache, so in that worst case, the fanotify marks
 could deplete the entire system resources.
 
-This resource utilization problem could be addressed by subscribing to permission events on a [[filesystem mark]].
+This resource utilization problem could be addressed by subscribing to permission events on a mount or [[filesystem mark]].
 Doing that will result in calling the HSM and waiting for its approval before any filesystem object access or modification
 and that is going to have unacceptable performance impact in real life workloads.
 
@@ -109,7 +109,7 @@ and that is going to have unacceptable performance impact in real life workloads
 
 One solution to this problem is an fanotify feature called ''evictable inode marks'' that was merged to kernel version v5.19.
 
-The idea is to subscribe for permission events on a [[filesystem mark]] and then
+The idea is to subscribe for permission events on a mount or [[filesystem mark]] and then
 as HSM handles the permission events, it lazily adds ''evictable inode marks'' with ignore masks on the file and directories
 that it is NOT interested in getting events for.
 
@@ -129,7 +129,7 @@ cycle of sending a permission event to HSM and let HSM re-establish an ''evictab
 
 Avoiding the unneeded userspace cycle is nice, but the biggest performance benefit of ''persistent inode marks''
 would be achieved if HSM subscribes to permissions events with ''persistent inode marks'' and not on a
-[[filesystem mark]].  In that case, HSM lazily walks the data set, setting up ''persistent inode marks''
+mount or [[filesystem mark]].  In that case, HSM lazily walks the data set, setting up ''persistent inode marks''
 only on the files and directories it needs to migrate and then there is almost no performance penalty
 of fsnotify for accessing filesystem objects whose full content is available in the filesystem and are
 already recorded in the modified objects registry.
@@ -178,21 +178,22 @@ hooks checks for marks and event masks to guarantee the delivery of future permi
 '''before''' HSM starts to evict the file content.
 
 When HSM is using permission events in ignore mask of inode marks to suppress permission events
-on objects with populated content, there is always a [[filesystem mark]] with permission events
+on objects with populated content, there is always a mount or [[filesystem mark]] with permission events
 in its mask, which guarantees that fsnotify hooks lockless check of sb/mount/inode event mask
-will not drop the event.
+will not drop the event before taking the srcu_read_lock() to iterate on the inode marks.
 
 The synchronization is thus easier to achieve in this mode without paying performance penalty
 in the likely case of no fsnotify marks that are interested in permission events at all.
 
-A new ''fanotify_mark(2)'' command ''FAN_MARK_DESTROY'' could be implemented, which detaches
-the mark from the object and calls ''synchronize_srcu()'' to wait for in-progress permission
+A new ''fanotify_mark(2)'' flag ''FAN_MARK_SYNC'' could be implemented, which calls
+''synchronize_srcu()'' after updating the mark to wait for in-progress permission
 events to complete. That should be enough to guarantee that permission events that would
-have been ignored before the command will not be ignored after the synchronous destroy of
+have been ignored before the command will not be ignored after the synchronous update of
 the mark is completed.
 
 Once HSM has guaranteed the delivery of future permission events, and '''before''' it starts evicting file content,
-it should release the acquired write lease on the file.
+HSM should release and re-acquire the write lease on the file to make
+sure that there are no pending leases breaks.
 
 If any process opens the file while HSM is holding the write lease, HSM will receive a signal to break the write lease.
 If HSM receives a signal to break the write lease or receives permission event on the file
