@@ -317,8 +317,7 @@ The ''evict-file'' command refuses to evict the content of a ''dirty'' file.
 HTTPDirFS ''fanotify mode'' provides a method to iterate files that were marked ''dirty'' during a specific time period:
 * There can be several ''dirty'' records per file/directory each representing a different time period
 * For each file marked ''dirty'' from period T, all its parent dirs are also marked ''dirty'' from period T
-* When the ''metadata registry'' has a ''dirty'' record from priod T, the ''metadata tree''
-  can be traverseved following only children files/directories that have a ''dirty'' record from period T
+* When the ''metadata registry'' has a ''dirty'' record from priod T, the ''metadata tree'' can be traverseved following only children files/directories that have a ''dirty'' record from period T
 
 === Uploading modified file content ===
 
