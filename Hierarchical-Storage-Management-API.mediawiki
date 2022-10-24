@@ -295,27 +295,51 @@ need to migrate the local file to another storage tier before the file can be ev
 
 '''TODO'''
 
-To demostrate this use case, HTTPDirFS ''fanotify mode'' keeps track of which local objects
-are ''dirty'', to prevent evicting their conent without an explicit migration completion notification.
+To demostrate this use case, HTTPDirFS ''fanotify mode'' maintains the ''dirty''
+state for local cached objects.
 
 In the general case, local objects could also be created, deleted or renamed which can
 be considered as a ''dirty'' state for the local directory object.
 
-The reference implementation does not support ''dirty'' directory state, so it watches
-create delete and rename permission events on the mount and denies them all.
+The reference implementation does not support ''dirty'' directory state, so the mount
+mark watches create delete and rename permission events and denies them all.
 
-On modify permission events, modify is allowed only for fully cached files and
-HTTPDirFS writes the ''dirty'' state to the ''metadata registry'' '''before''' allowing
-the file modification.
+The mount mark also watches modify permission events and denies them for files
+with Incomplete content.
+Modify is allowed only for fully cached files and HTTPDirFS writes a ''dirty'' record
+in the ''metadata registry'' '''before''' allowing the file modification.
+
+After marking the file ''dirty'', the persistent mark ignore mask is updated
+to ignore future modify permission events.
 
 The ''evict-file'' command refuses to evict the content of a ''dirty'' file.
 
-After marking the file ''dirty'', an evictable mark with ignore mask is set on the file
-to ignore future modify permission events and an upload is scheduled for a future time.
+HTTPDirFS ''fanotify mode'' provides a method to iterate files that were marked ''dirty'' during a specific time period:
+* There can be several ''dirty'' records per file/directory each representing a different time period
+* For each file marked ''dirty'' from period T, all its parent dirs are also marked ''dirty'' from period T
+* When the ''metadata registry'' has a ''dirty'' record from priod T, the ''metadata tree''
+  can be traverseved following only children files/directories that have a ''dirty'' record from period T
 
-HTTPDirFS does not perform the actual upload, it only demonstrates the management of the
-''dirty'' state.  On completion of a fake upload, the following sequence is executed
-to clean the ''dirty'' state in a race free manner:
-# Acquire read lease (no existing writers)
-# Remove evictable mark using the FAN_MARK_SYNC flag (no in progress truncate(2))
-# Unlink the ''dirty'' mark from the ''metadata registry''
+=== Uploading modified file content ===
+
+HSM may have different policies for writing modified file content to slower storage tier.
+Modified file content could be uploaded shorty after the modification, queued for
+periodic batch uploads, uploaded on-demand before evicting content, or a combination
+of all those policies.
+
+'''TODO'''
+
+The reference implementation does not upload any files at all.
+Instead, it implements a query to get a list of modified files that need to be uploaded.
+
+When that query is run periodically, it is guaranteed that:
+# If a file was modified, it will show up in one of the query results
+# If there were no modifications since the last query started, the next query result will be empty
+
+The recursive ''dirty'' recrods and per period ''dirty'' records are used to guarantee forward
+progress towards ''clean'' state of all of the files in a race free and crash safe manner.
+
+When the query is run, the following sequence is executed:
+
+'''TBD'''
+
