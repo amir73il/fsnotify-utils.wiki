@@ -286,19 +286,21 @@ Uninitialized state. In that case, the object will remain inaccessible until the
 command is run again to reset the cache to Incomplete state.
 
 In either case, the ''fanotify mode'' service '''cannot''' get access permission events
-and attempt to download content of a file while the ''--evict-file'' command is running. 
+and attempt to download content of a file while the ''--evict-file'' command is running.
 
 === Tracking local modifications ===
 
 HTTPDirFS is a read-only local cache of a read-only website, but an HSM will typically
-cache a read-write remote storage. In that case, HSM would define the ''dirty'' state for
-locally modified cached object and would need to keep track of which objects are ''dirty'',
-so that their content could be written to the remote storage.
+need to migrate the local file to another storage tier before the file can be evicted.
 
 '''TODO'''
 
+To demostrate this use case, HTTPDirFS ''fanotify mode'' keeps track of which local objects
+are ''dirty'', to prevent evicting their conent without an explicit migration completion notification.
+
 In the general case, local objects could also be created, deleted or renamed which can
-be considered as a ''dirty'' state for the cache directory object.
+be considered as a ''dirty'' state for the local directory object.
+
 The reference implementation does not support ''dirty'' directory state, so it watches
 create delete and rename permission events on the mount and denies them all.
 
@@ -311,7 +313,7 @@ The ''evict-file'' command refuses to evict the content of a ''dirty'' file.
 After marking the file ''dirty'', an evictable mark with ignore mask is set on the file
 to ignore future modify permission events and an upload is scheduled for a future time.
 
-HTTPDirFS does not perform the actual upload, it only demonstrated to management of the
+HTTPDirFS does not perform the actual upload, it only demonstrates the management of the
 ''dirty'' state.  On completion of a fake upload, the following sequence is executed
 to clean the ''dirty'' state in a race free manner:
 # Acquire read lease (no existing writers)
