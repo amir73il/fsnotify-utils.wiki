@@ -335,7 +335,7 @@ When that query is run periodically, it is guaranteed that:
 # If a file was modified, it will show up in one of the query results
 # If there were no modifications since the last query started, the next query result will be empty
 
-The recursive ''dirty'' recrods and per period ''dirty'' records are used to guarantee forward
+The recursive ''dirty'' records and per period ''dirty'' records are used to guarantee forward
 progress towards ''clean'' state of all of the files in a race free and crash safe manner.
 
 When the query is run, the following sequence is executed:
