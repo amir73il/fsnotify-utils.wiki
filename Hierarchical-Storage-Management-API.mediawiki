@@ -277,20 +277,21 @@ by the ''fanotify mode'' service:
 # Punch out the content of local file
 # Restore persistent inode mark with ignore mark to allow open (back to Incomplete state)
 
-When terminated by write lease break signal or another handled signal,
+When terminated by write lease break async signal or another handled signal,
 the command will restore the ignore mask to allow future opens, but the
-lease breaker open will be denied.
+lease breaker open call will still be denied.
 
 The command could also be killed by an unhandled signal leaving the object in the
 Uninitialized state. In that case, the object will remain inaccessible until the
 command is run again to reset the cache to Incomplete state.
 
-In either case, as long as all the users only access files through the watched
-mount, the ''fanotify mode'' service '''cannot''' get access permission events
-and attempt to download content of a file while the ''--evict-file'' command is
-evicting content, because there are no other processes with open fds and
-trying to break the write lease will be denied open by the ''fanotify mode''
-service until content eviction is completed.
+Accessing file content requires a process with an open fd, but there are no
+other processes with open fds and no other processes that started open before
+content eviction started. Any process trying to open the file after eviction started
+will be denied open by the ''fanotify mode'' mount watch until content eviction is completed.
+
+So in any case, as long as all users only access files through the watched mount,
+they cannot access the content of a file while the ''--evict-file'' command is evicting content.
 
 === Tracking local modifications ===
 
