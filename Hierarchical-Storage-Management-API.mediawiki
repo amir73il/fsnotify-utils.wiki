@@ -315,10 +315,16 @@ with Incomplete content.
 Modify is allowed only for fully cached files and HTTPDirFS writes a ''dirty'' record
 in the ''metadata registry'' '''before''' allowing the file modification.
 
-After marking the file ''dirty'', the persistent mark ignore mask is updated
-to ignore future modify permission events.
+The ''evict-file'' command refuses to evict the content of a file with a ''dirty'' record.
 
-The ''evict-file'' command refuses to evict the content of a ''dirty'' file.
+HTTPDirFS ''fanotify mode'' uses dedicated fanotify groups to subscribe for modify permission
+events. These groups are setup and torn down periodically, but there is always at least
+one such group handling modify permission events.
+
+Each such group is uniquely identified by a sequence number T and the ''dirty'' records
+written by that group carry that group's indentifier.
+After writing a ''dirty'' record, an evictable mark with ignore mask is setup
+to ignore future modify permission events to that group.
 
 HTTPDirFS ''fanotify mode'' provides a method to iterate files that were marked ''dirty'' during a specific time period:
 * There can be several ''dirty'' records per file/directory each representing different time periods
@@ -348,7 +354,10 @@ When that query is run periodically, for subsequent ''checkpoints'', it is guara
 The recursive ''dirty'' records and per period ''dirty'' records are used to guarantee forward
 progress towards ''eventually clean'' state of all of the files in a race free and crash safe manner.
 
-When the query is run, the following sequence is executed:
+When querying modifications since the latest ''checkpoint'' T, a new ''checkpoint'' is created
+using the following sequence:
+# New group with id T+1 is started (start recording ''dirty'' records since T+1)
+# Filesystem freeze/thaw cycle is executed (wait for in-progress modifications)
+# The group with id T is closed (stop recording ''dirty'' records since T)
 
-'''TBD'''
 
