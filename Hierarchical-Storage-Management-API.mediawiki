@@ -245,37 +245,34 @@ and any open syscall is denied.
 
 HTTPDirFS creates the cache entries lazily on first access to an unpopulated
 diretory. After the local sparse file is created and its ''metadata registry''
-entry, a persistent inode mark is set to ignore open permission events,
+entry, an evictable inode mark is set to ignore open permission events,
 allowing the local file to be opened.
 
 On first user access to an object with incomplete content, HTTPDirFS starts
 downloading the object content by HTTP to local file and updates the ''metadata registry''
 with the downloaded parts.
 
-On user access to an object with fully cached content, HTTPDirFS updates
-the persistent inode mark ignore mask to ignore access permission events,
+On user access to an object with fully cached content, HTTPDirFS sets an evictable
+inode mark with ignore mask to ignore access permission events and
 to suppress future permission events on access to that object.
 
-Because of the persistent inode marks, permission events will
-not be delivered on access to an object with fully cached content
-even after restarting HTTPDirFS.
+When persistent inode marks are supported, HTTPDirFS uses persistent inode marks
+instead of evictable inode marks, so permission events will not be delivered
+on access to an object with fully cached content even after restarting HTTPDirFS.
 
 === Invalidating local cache ===
 
-HTTPDirFS has a oneshot command line ''--evict-file'' that can be used to evict cache
+HTTPDirFS has a user command ''evict'' that can be used to evict cache
 of a fully or partly cache local file.
-
-Due to the use of persistent inode marks, this command can be run independently of
-the ''fanotify mode'' service, wether the service is running or stopped.
 
 The command runs the following sequence to synchronize cache evict with cache populate
 by the ''fanotify mode'' service:
 # Acquire exclusive write lease (no existing fds nor in-progress opens)
-# Remove persistent ignore mask (deny completion of future opens)
+# Remove ignore mask (deny completion of future opens)
 # Reaquire write lease (no pending lease breaks from in-progress opens)
 # Unlink the ''metadata registry'' entry
 # Punch out the content of local file
-# Restore persistent inode mark with ignore mark to allow open (back to Incomplete state)
+# Restore inode mark with ignore mark to allow open (back to Incomplete state)
 
 When terminated by write lease break async signal or another handled signal,
 the command will restore the ignore mask to allow future opens, but the
@@ -290,8 +287,8 @@ other processes with open fds and no other processes that started open before
 content eviction started. Any process trying to open the file after eviction started
 will be denied open by the ''fanotify mode'' mount watch until content eviction is completed.
 
-So in any case, as long as all users only access files through the watched mount,
-they cannot access the content of a file while the ''--evict-file'' command is evicting content.
+In any case, as long as all users only access files through the watched mount,
+they cannot access the content of a file while the ''evict'' command is evicting content.
 
 === Tracking local modifications ===
 
@@ -315,7 +312,7 @@ with Incomplete content.
 Modify is allowed only for fully cached files and HTTPDirFS writes a ''dirty'' record
 in the ''metadata registry'' '''before''' allowing the file modification.
 
-The ''evict-file'' command refuses to evict the content of a file with a ''dirty'' record.
+The ''evict'' command refuses to evict the content of a file with a ''dirty'' record.
 
 HTTPDirFS ''fanotify mode'' uses dedicated fanotify groups to subscribe for modify permission
 events. These groups are setup and torn down periodically, but there is always at least
