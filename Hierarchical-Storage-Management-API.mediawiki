@@ -81,16 +81,17 @@ This basic HSM implementation would have some major drawbacks:
 The following fanotify events and information would need to be added to tackle the functional shortcomings of the aforementioned basic HSM:
 
 * ''FAN_LOOKUP_PERM'' permission event to approve lookup of entries in a directory with evicted content
-* ''FAN_MODIFY_PERM'' permission event to approve modification to a file content '''before''' it is modified
-* ''dirent modification'' permission events to approve modification to directory content '''before''' it is modified (e.g. ''FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM'')
-* Report file range information in ''FAN_ACCES_PERM'' and ''FAN_MODIFY_PERM'' permission events
+* Report file range information in ''FAN_ACCES_PERM'' permission events
+* ''pre-modify'' permission events to approve modification to a file content '''before''' it is modified (e.g. ''FAN_PRE_MODIFY,FAN_PRE_ATTRIB'')
+* ''pre-dirent-modify'' permission events to approve modification to directory content '''before''' it is modified (e.g. ''FAN_PRE_CREATE,FAN_PRE_DELETE,FAN_PRE_MOVE'')
+* ''FAN_MARK_SYNC'' command to wait for in-progress modifications for which a ''pre-modify'' event was already delievered
 
-HSM can use the lookup permission event to lazily subscribe to lookup and modify permission events on children
+HSM can use the lookup permission event to lazily subscribe to lookup and ''pre-modify'' permission events on children
 during path lookup to avoid scanning for objects with evicted content and objects with unmodified content on startup.
 
 With the lookup permission event and file range info, HSM will be able to support migrating directory and partial file content.
 
-With the modification permission events, HSM will be able to maintain a crash safe registry of the filesystem modified objects.
+With the ''pre-modify'' permission events and ''FAN_MARK_SYNC'' command, HSM will be able to maintain a crash safe registry of the filesystem modified objects.
 
 == Resource Utilization vs. Performance ==
 
@@ -184,12 +185,6 @@ will not drop the event before taking the srcu_read_lock() to iterate on the ino
 
 The synchronization is thus easier to achieve in this mode without paying performance penalty
 in the likely case of no fsnotify marks that are interested in permission events at all.
-
-A new ''fanotify_mark(2)'' flag ''FAN_MARK_SYNC'' could be implemented, which calls
-''synchronize_srcu()'' after updating the mark to wait for in-progress permission
-events to complete. That should be enough to guarantee that permission events that would
-have been ignored before the command will not be ignored after the synchronous update of
-the mark is completed.
 
 Once HSM has guaranteed the delivery of future permission events, and '''before''' it starts evicting file content,
 HSM should release and re-acquire the write lease on the file to make
@@ -304,7 +299,7 @@ be considered as a ''dirty'' state for the local directory object.
 The reference implementation does not support ''dirty'' directory state, so the mount
 mark watches create delete and rename permission events and denies them all.
 
-The mount mark also watches modify permission events and denies them for files
+The mount mark also watches ''pre-modify'' permission events and denies them for files
 with Incomplete content.
 
 '''TODO:'''
@@ -314,14 +309,15 @@ in the ''metadata registry'' '''before''' allowing the file modification.
 
 The ''evict'' command refuses to evict the content of a file with a ''dirty'' record.
 
-HTTPDirFS ''fanotify mode'' uses dedicated fanotify groups to subscribe for modify permission
+HTTPDirFS ''fanotify mode'' uses dedicated fanotify groups to subscribe for ''pre-modify'' permission
 events. These groups are setup and torn down periodically, but there is always at least
-one such group handling modify permission events.
+one such group handling ''pre-modify'' permission events.
 
 Each such group is uniquely identified by a sequence number T and the ''dirty'' records
 written by that group carry that group's indentifier.
+
 After writing a ''dirty'' record, an evictable mark with ignore mask is setup
-to ignore future modify permission events to that group.
+to ignore future ''pre-modify'' permission events to that group.
 
 HTTPDirFS ''fanotify mode'' provides a method to iterate files that were marked ''dirty'' during a specific time period:
 * There can be several ''dirty'' records per file/directory each representing different time periods
@@ -353,8 +349,7 @@ progress towards ''eventually clean'' state of all of the files in a race free a
 
 When querying modifications since the latest ''checkpoint'' T, a new ''checkpoint'' is created
 using the following sequence:
-# New group with id T+1 is started (start recording ''dirty'' records since T+1)
-# Filesystem freeze/thaw cycle is executed (wait for in-progress modifications)
-# The group with id T is closed (stop recording ''dirty'' records since T)
-
-
+# New group with id T+1 subscribes to ''pre-modify'' events and starts recording ''dirty'' records since T+1
+# ''FAN_MARK_SYNC'' command is executed to wait for in-progress modifications that have already been recorded
+# Filesystem syncfs() command is executed to submit io and wait for dirty data that has already been recorded
+# The group with id T unsubscribes to ''pre-modify'' events and stops recording ''dirty'' records since T

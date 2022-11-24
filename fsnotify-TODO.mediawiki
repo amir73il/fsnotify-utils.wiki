@@ -10,8 +10,8 @@
 ** <strike>Evictable inode marks</strike> (v5.19)
 ** Persistent inode marks (in xattr)
 ** Subscribe to lookup permission events (FAN_LOOKUP_PERM)
-** Subscribe to modification permission events (FAN_MODIFY_PERM)
-** Subscribe to ''dirent modification'' permission events (FAN_CREATE_PERM,FAN_DELETE_PERM,FAN_RENAME_PERM)
+** Subscribe to ''pre-modify'' permission events (FAN_PRE_MODIFY,FAN_PRE_ATTRIB)
+** Subscribe to ''pre-dirent-modify'' permission events (FAN_PRE_CREATE,FAN_PRE_DELETE,FAN_PRE_MOVE)
 ** Synchronous update of a mark (FAN_MARK_SYNC)
 
 == Testing ==
