@@ -203,9 +203,9 @@ To demonstrate how all the pieces of an HSM implementation using fanotify API co
 a reference implementation was created based on the open source code of [https://github.com/fangfufu/httpdirfs HTTPDirFS].
 
 The code of the reference implementation is available on this
-[https://github.com/amir73il/httpdirfs/commits/fanotify_pre_content HTTPDirFS POC branch]
+[https://github.com/amir73il/httpdirfs/commits/fan_pre_modify HTTPDirFS POC branch]
 and the kernel patches that implement the fanotify HSM APIs are available on this
-[https://github.com/amir73il/linux/commits/fanotify_pre_content fanotify POC branch].
+[https://github.com/amir73il/linux/commits/fan_pre_modify fanotify POC branch].
 
 === Direct access to local filesystem ===
 
@@ -309,12 +309,12 @@ in the ''metadata registry'' '''before''' allowing the file modification.
 
 The ''evict'' command refuses to evict the content of a file with a ''dirty'' record.
 
-HTTPDirFS ''fanotify mode'' uses dedicated fanotify groups to subscribe for ''pre-modify'' permission
-events. These groups are setup and torn down periodically, but there is always at least
-one such group handling ''pre-modify'' permission events.
+HTTPDirFS ''fanotify mode'' uses dedicated fanotify groups to subscribe for ''pre-modify''
+permission events. These groups may be setup and torn down periodically, but there is always
+at least one group handling ''pre-modify'' permission events.
 
-Each such group is uniquely identified by a sequence number T and the ''dirty'' records
-written by that group carry that group's indentifier.
+Each such group records the changes since epoc of period T and the ''dirty'' records
+written by that group carry the period indentifier T.
 
 After writing a ''dirty'' record, an evictable mark with ignore mask is setup
 to ignore future ''pre-modify'' permission events to that group.
