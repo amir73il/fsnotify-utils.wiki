@@ -1,4 +1,4 @@
-== New fanotify features ==
+== Features ==
 * Supersede inotify
 ** <strike>Subscribe to ''dirent modification'' events (FAN_CREATE,FAN_DELETE,FAN_MOVE)</strike> (v5.1)
 ** <strike>Support reporting of file name in events</strike> (v5.9)
