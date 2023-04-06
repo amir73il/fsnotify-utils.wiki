@@ -6,6 +6,7 @@
 ** <strike>Subscribe to joint MOVED_FROM/MOVED_TO event (FAN_RENAME)</strike> (v5.17)
 ** <strike>Add fanotify support to [https://github.com/inotify-tools/inotify-tools/pull/134 inotify-tools]</strike>
 ** Support monitoring filesystems without unique fsid/filehandle
+** Support FAN_IGNORED,FAN_UNMOUNT events
 * [[Hierarchical Storage Management API]]
 ** <strike>Monitor entire filesystem with [[filesystem mark]]</strike> (v4.20)
 ** <strike>Evictable inode marks</strike> (v5.19)
