@@ -32,6 +32,8 @@ The FUSE filesystem intercepts all filesystem object access on the ''overlaid fi
 and controls access to objects on the local filesystem, so it can manage seamless migration
 of local filesystem content.
 
+The [https://github.com/github/libprojfs#design libprojfs] port of the [https://learn.microsoft.com/en-us/windows/win32/projfs/projected-file-system Windows ProjFS API] for Linux is an example of a FUSE based HSM.
+
 The use of a FUSE ''overlaid filesystem'' has noticeable performance cost even when accessing
 objects with complete content on local filesystem.
 
