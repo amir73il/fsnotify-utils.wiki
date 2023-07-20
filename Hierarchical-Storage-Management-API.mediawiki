@@ -77,16 +77,18 @@ This basic HSM implementation would have some major drawbacks:
 # Modification events can be lost on system crash, so HSM needs to scan the entire data set on startup, looking for changed content
 # HSM cannot support migrating directory content, because HSM is not called before looking up path components
 # HSM cannot support migrating partial file content, because HSM is not provided the file range information on content access
+# Writing file content in the context of handling a permission event can lead to deadlock with another process doing filesystem freeze
 
 === New fanotify events and information ===
 
 The following fanotify events and information would need to be added to tackle the functional shortcomings of the aforementioned basic HSM:
 
-* ''FAN_LOOKUP_PERM'' permission event to approve lookup of entries in a directory with evicted content
-* Report file range information in ''FAN_ACCES_PERM'' permission events
-* ''pre-modify'' permission events to approve modification to a file content '''before''' it is modified (e.g. ''FAN_PRE_MODIFY,FAN_PRE_ATTRIB'')
-* ''pre-dirent-modify'' permission events to approve modification to directory content '''before''' it is modified (e.g. ''FAN_PRE_CREATE,FAN_PRE_DELETE,FAN_PRE_MOVE'')
-* ''FAN_MARK_SYNC'' command to wait for in-progress modifications for which a ''pre-modify'' event was already delievered
+* ''FAN_PRE_ACCESS'' ''pre-content'' permission events to allow filling file content '''before''' it is accessed
+* ''FAN_PRE_MODIFY'' ''pre-content'' ''pre-modify'' permission events to allow filling file content '''before''' it is modified
+* Report file range information in ''pre-content'' permission events
+* ''FAN_PATH_ACCESS'' lookup permission event to approve lookup of entries in a directory with evicted content
+* ''FAN_PATH_MODIFY'' ''pre-modify'' permission events to approve modification to directory content '''before''' it is modified (e.g. create, delete, rename)
+* ''FAN_MARK_SYNC'' command to wait for in-progress modifications for which a ''pre-modify'' event was already delivered
 
 HSM can use the lookup permission event to lazily subscribe to lookup and ''pre-modify'' permission events on children
 during path lookup to avoid scanning for objects with evicted content and objects with unmodified content on startup.
