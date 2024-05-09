@@ -23,7 +23,7 @@ HSM systems for Linux are also available, despite the fact that there is no gene
 Most of these HSM systems use proprietary code, so information about them is limited to pieces of information collected from public sources.
 Following are some examples of how HSM systems for Linux work.
 
-=== FUSE pass-through ===
+=== FUSE passthrough ===
 Probably the most common way to implement an HSM system on Linux is by using a
 [https://en.wikipedia.org/wiki/Filesystem_in_Userspace FUSE] ''overlaid filesystem'' that exposes
 access safe filesystem objects.
@@ -38,6 +38,8 @@ The use of a FUSE ''overlaid filesystem'' has noticeable performance cost even w
 objects with complete content on local filesystem.
 
 The Android [https://lpc.events/event/16/contributions/1339/attachments/945/1861/LPC2022%20Fuse-bpf.pdf FUSE BPF] project is a proposed solution to reducing this performance cost.
+
+[https://lwn.net/Articles/932060/ FUSE passthrough for file I/O] that was merged for Linux v6.9 reduces the overhead for file I/O, but there is still remaining performance overhead for metadata operations via FUSE.
 
 === Out-of-tree driver ===
 There is at least one known example of an HSM that is implemented in the kernel, but was not upstreamed.
