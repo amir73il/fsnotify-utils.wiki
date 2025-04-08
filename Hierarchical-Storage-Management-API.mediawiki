@@ -209,9 +209,9 @@ To demonstrate how all the pieces of an HSM implementation using fanotify API co
 a reference implementation was created based on the open source code of [https://github.com/fangfufu/httpdirfs HTTPDirFS].
 
 The code of the reference implementation is available on this
-[https://github.com/amir73il/httpdirfs/commits/fan_pre_modify HTTPDirFS POC branch]
+[https://github.com/amir73il/httpdirfs/commits/fan_hsm_poc HTTPDirFS POC branch]
 and the kernel patches that implement the fanotify HSM APIs are available on this
-[https://github.com/amir73il/linux/commits/fan_pre_modify fanotify POC branch].
+[https://github.com/amir73il/linux/commits/fan_hsm_poc fanotify POC branch].
 
 === Direct access to local filesystem ===
 
