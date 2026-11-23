@@ -81,21 +81,51 @@ This basic HSM implementation would have some major drawbacks:
 # HSM cannot support migrating partial file content, because HSM is not provided the file range information on content access
 # Writing file content in the context of handling a permission event can lead to deadlock with another process doing filesystem freeze
 
+Since Linux kernel version v6.14, fanotify provides ''pre-content'' events that HSM can use to fill file content on access:
+
+* Call ''fanotify_init(2)'' with class ''FAN_CLASS_PRE_CONTENT'' to create a group that may subscribe to ''pre-content'' events
+* Subscribe to ''FAN_PRE_ACCESS'' ''pre-content'' permission events on regular files, which are delivered '''before''' file content is read or written (including mmap, fallocate and truncate)
+* ''FAN_PRE_ACCESS'' events report the accessed file range in a ''FAN_EVENT_INFO_TYPE_RANGE'' info record (''struct fanotify_event_info_range'')
+* Fill the file content by writing to the event file descriptor, which does not generate events, before responding to the permission event
+* Respond with ''FAN_DENY_ERRNO(err)'' to deny access with a specific error (e.g. ''EIO'' or ''EAGAIN'') instead of ''EPERM''
+* ''pre-content'' events are only supported on filesystems that opt in with ''SB_I_ALLOW_HSM'' (ext4, xfs and btrfs)
+
+The ''pre-content'' hooks are called without holding filesystem freeze protection, so writing file content in the context
+of handling a ''FAN_PRE_ACCESS'' event does not deadlock with filesystem freeze, and the file range information allows
+HSM to migrate partial file content. This solves drawbacks 4 and 5 of the basic HSM.
+
 === New fanotify events and information ===
 
-The following fanotify events and information would need to be added to tackle the functional shortcomings of the aforementioned basic HSM:
+The following fanotify events and information tackle the functional shortcomings of the aforementioned basic HSM:
 
-* ''FAN_PRE_ACCESS'' ''pre-content'' permission events to allow filling file content '''before''' it is accessed
+* ''FAN_PRE_ACCESS'' ''pre-content'' permission events to allow filling file content '''before''' it is accessed or modified (since v6.14)
+* Report file range information in ''pre-content'' permission events (since v6.14)
+* ''FAN_PRE_DIR_ACCESS'' ''pre-content'' permission events to allow populating directory content '''before''' it is accessed (work in progress)
+
+''FAN_PRE_DIR_ACCESS'' events are reported to a group of class ''FAN_CLASS_PRE_CONTENT_FID'' (''FAN_CLASS_PRE_CONTENT'' with ''FAN_REPORT_DFID_NAME_TARGET'') with the directory fid:
+
+* without a name, before reading the directory (e.g. ''getdents(2)''), to populate the entire directory
+* with a name, before looking up a name that is not in the dentry cache (including the last component of ''open(2)'') and before create, remove and rename, to populate a single entry
+
+Once a ''FAN_PRE_DIR_ACCESS'' event without a name was allowed, no more ''FAN_PRE_DIR_ACCESS'' events are reported on
+that directory, until its dentry is evicted from the dentry cache.
+
+HSM can use the directory events to lazily populate directories during path lookup,
+to avoid scanning for objects with evicted content on startup.
+
+With the directory events and file range info, HSM will be able to support migrating directory and partial file content.
+
+==== Future work: change tracking ====
+
+The following fanotify events and commands would need to be added for HSM to maintain a crash safe registry
+of the filesystem modified objects. They are not being worked on:
+
 * ''FAN_PRE_MODIFY'' ''pre-content'' ''pre-modify'' permission events to allow filling file content '''before''' it is modified
-* Report file range information in ''pre-content'' permission events
-* ''FAN_PATH_ACCESS'' lookup permission event to approve lookup of entries in a directory with evicted content
-* ''FAN_PATH_MODIFY'' ''pre-modify'' permission events to approve modification to directory content '''before''' it is modified (e.g. create, delete, rename)
+* ''FAN_PRE_DIR_MODIFY'' ''pre-content'' ''pre-modify'' permission events to approve modification to directory content '''before''' it is modified (e.g. create, delete, rename)
 * ''FAN_MARK_SYNC'' command to wait for in-progress modifications for which a ''pre-modify'' event was already delivered
 
-HSM can use the lookup permission event to lazily subscribe to lookup and ''pre-modify'' permission events on children
-during path lookup to avoid scanning for objects with evicted content and objects with unmodified content on startup.
-
-With the lookup permission event and file range info, HSM will be able to support migrating directory and partial file content.
+HSM could use the ''pre-content'' events on directories to lazily subscribe to ''pre-modify'' permission events on children
+during path lookup to avoid scanning for objects with unmodified content on startup.
 
 With the ''pre-modify'' permission events and ''FAN_MARK_SYNC'' command, HSM will be able to maintain a crash safe registry of the filesystem modified objects.
 
@@ -125,6 +155,8 @@ may be evicted from inode cache, because at any time, HSM may get an undesired e
 ''evictable inode mark'' with ignore mask.
 
 === Persistent inode marks ===
+
+''Persistent inode marks'' are an idea that was not implemented.
 
 The concept of ''evictable inode marks'' can be further enhanced to support ''persistent inode marks''
 that are stored in xattr on the inode on-disk.
@@ -168,7 +200,16 @@ but that can only be done '''after''' the object content has been populated.
 If the system calls used to populate the object content would have generated permission events themselves,
 that would not have been a desired outcome. To avoid those recursive permission events,
 fanotify permission events carry a special file descriptor of the object that can be used in
-system calls (e.g. ''write(2)'', ''mknodat(2)'') to modify to content of the object without generating permission events.
+system calls (e.g. ''write(2)'') to modify the content of the object without generating permission events.
+
+Lookups relative to the event file descriptor of a directory do generate ''FAN_PRE_DIR_ACCESS'' events,
+so HSM needs to create the directory entries (e.g. with ''mknodat(2)'') via a mount that is not watched
+or that has an ignore mount mark, for example, by opening the directory by its fid with ''open_by_handle_at(2)''
+on that mount.
+
+HSM may populate the content in the context of handling the permission event, because the kernel sends the
+event before taking the directory lock or freeze protection, and repeats the lookup after the event was allowed.
+A denied event is not considered as handled, so the next access to the object generates the event again.
 
 === Evicting file content ===
 
@@ -203,15 +244,22 @@ If HSM receives a signal to break the write lease or receives permission event o
 If HSM receives a permission event on the file '''after''' it has started or completed
 to evict file content, HSM will perform the operations to [[Hierarchical-Storage-Management-API#Populating_object_content|populate the file content]].
 
+Evicting directory content is not supported yet, because there is no way for HSM to ask for ''FAN_PRE_DIR_ACCESS''
+events on a directory again, until its dentry is evicted from the dentry cache.
+
 == Reference implementation ==
 
 To demonstrate how all the pieces of an HSM implementation using fanotify API come together,
 a reference implementation was created based on the open source code of [https://github.com/fangfufu/httpdirfs HTTPDirFS].
 
 The code of the reference implementation is available on this
-[https://github.com/amir73il/httpdirfs/commits/fan_hsm_poc HTTPDirFS POC branch]
+[https://github.com/amir73il/httpdirfs/commits/fan_pre_dir_access HTTPDirFS POC branch]
 and the kernel patches that implement the fanotify HSM APIs are available on this
-[https://github.com/amir73il/linux/commits/fan_hsm_poc fanotify POC branch].
+[https://github.com/amir73il/linux/commits/fan_pre_dir_access fanotify POC branch].
+
+An earlier POC from 2022, which used a different API, is available on the
+[https://github.com/amir73il/httpdirfs/commits/fan_hsm_poc HTTPDirFS fan_hsm_poc branch] and
+[https://github.com/amir73il/linux/commits/fan_hsm_poc fanotify fan_hsm_poc branch].
 
 === Direct access to local filesystem ===
 
@@ -291,7 +339,10 @@ will be denied open by the ''fanotify mode'' mount watch until content eviction 
 In any case, as long as all users only access files through the watched mount,
 they cannot access the content of a file while the ''evict'' command is evicting content.
 
-=== Tracking local modifications ===
+=== Future work: tracking local modifications ===
+
+The current reference implementation does not track local modifications.
+The rest of this section describes the 2022 POC and its planned extensions.
 
 HTTPDirFS is a read-only local cache of a read-only website, but an HSM will typically
 need to migrate the local file to another storage tier before the file can be evicted.
@@ -330,7 +381,7 @@ HTTPDirFS ''fanotify mode'' provides a method to iterate files that were marked 
 * For each file marked ''dirty'' from period T, all its ancestor dirs are also marked ''dirty'' from period T
 * When the ''metadata registry'' has a ''dirty'' record from priod T for the root directory, the ''metadata tree'' can be traverseved following only children files/directories that have a ''dirty'' record from period T
 
-=== Modified files query ===
+=== Future work: modified files query ===
 
 HSM may have different policies for writing modified file content to slower storage tier.
 Modified file content could be uploaded shorty after the modification, queued for
@@ -359,3 +410,9 @@ using the following sequence:
 # ''FAN_MARK_SYNC'' command is executed to wait for in-progress modifications that have already been recorded
 # Filesystem syncfs() command is executed to submit io and wait for dirty data that has already been recorded
 # The group with id T unsubscribes to ''pre-modify'' events and stops recording ''dirty'' records since T
+
+== Status ==
+
+* ''FAN_PRE_ACCESS'' events with file range info are upstream since v6.14
+* ''FAN_PRE_DIR_ACCESS'' events: the work in progress patches are on the
+[https://github.com/amir73il/linux/commits/fan_pre_dir_access fanotify branch]
