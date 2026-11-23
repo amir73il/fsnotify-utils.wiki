@@ -100,7 +100,7 @@ The following fanotify events and information tackle the functional shortcomings
 
 * ''FAN_PRE_ACCESS'' ''pre-content'' permission events to allow filling file content '''before''' it is accessed or modified (since v6.14)
 * Report file range information in ''pre-content'' permission events (since v6.14)
-* ''FAN_PRE_DIR_ACCESS'' ''pre-content'' permission events to allow populating directory content '''before''' it is accessed (work in progress)
+* ''FAN_PRE_DIR_ACCESS'' ''pre-content'' permission events to allow populating directory content '''before''' it is accessed (work in progress on this [https://github.com/amir73il/linux/commits/fan_pre_dir_access fanotify POC branch])
 
 ''FAN_PRE_DIR_ACCESS'' events are reported to a group of class ''FAN_CLASS_PRE_CONTENT_FID'' (''FAN_CLASS_PRE_CONTENT'' with ''FAN_REPORT_DFID_NAME_TARGET'') with the directory fid:
 
@@ -115,7 +115,7 @@ to avoid scanning for objects with evicted content on startup.
 
 With the directory events and file range info, HSM will be able to support migrating directory and partial file content.
 
-==== Future work: change tracking ====
+=== Future work: change tracking ===
 
 The following fanotify events and commands would need to be added for HSM to maintain a crash safe registry
 of the filesystem modified objects. They are not being worked on:
@@ -410,8 +410,3 @@ using the following sequence:
 # ''FAN_MARK_SYNC'' command is executed to wait for in-progress modifications that have already been recorded
 # Filesystem syncfs() command is executed to submit io and wait for dirty data that has already been recorded
 # The group with id T unsubscribes to ''pre-modify'' events and stops recording ''dirty'' records since T
-
-== Status ==
-
-* ''FAN_PRE_ACCESS'' events with file range info are upstream since v6.14
-* ''FAN_PRE_DIR_ACCESS'' events: the work in progress patches are on the [https://github.com/amir73il/linux/commits/fan_pre_dir_access fanotify branch]
