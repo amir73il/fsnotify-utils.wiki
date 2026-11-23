@@ -414,5 +414,4 @@ using the following sequence:
 == Status ==
 
 * ''FAN_PRE_ACCESS'' events with file range info are upstream since v6.14
-* ''FAN_PRE_DIR_ACCESS'' events: the work in progress patches are on the
-[https://github.com/amir73il/linux/commits/fan_pre_dir_access fanotify branch]
+* ''FAN_PRE_DIR_ACCESS'' events: the work in progress patches are on the [https://github.com/amir73il/linux/commits/fan_pre_dir_access fanotify branch]
